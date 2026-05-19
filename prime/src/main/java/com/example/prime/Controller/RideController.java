@@ -51,4 +51,9 @@ public class RideController {
     public PoolRide updatePoolStatus(@PathVariable Long poolId, @RequestParam String status) {
         return rideService.updatePoolStatus(poolId, status);
     }
+
+    @PostMapping("/auto-pool/{requestId}")
+    public PoolRide autoCreatePool(@PathVariable Long requestId) {
+        return rideService.autoCreatePool(requestId);
+    }
 }

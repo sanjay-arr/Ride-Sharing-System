@@ -16,6 +16,8 @@ public class RideRequest {
     private LocalDateTime requestTime;
     private Double routeDistance;
     private String status;
+    private Double assignedFare;
+    private String rideTime;
     
     @ManyToOne
     @JoinColumn(name = "rider_id")
