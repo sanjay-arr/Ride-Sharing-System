@@ -55,14 +55,14 @@ function Reports() {
           <div className="card" style={{ marginBottom: '2rem', borderTop: '4px solid #1a73e8' }}>
             <h3 style={{ paddingTop: '1rem' }}>System-Wide Global Metrics</h3>
             <div style={{ display: 'flex', gap: '2rem', justifyContent: 'space-around', padding: '1rem', textAlign: 'center', marginBottom: '1rem' }}>
-              <div><h3>Global Total Revenue</h3><p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#28a745' }}>${adminTotalRevenue.toFixed(2)}</p></div>
+              <div><h3>Global Total Revenue</h3><p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#28a745' }}>Rs. {adminTotalRevenue.toFixed(2)}</p></div>
             </div>
             
             <h4 style={{ margin: '0 2rem 1rem' }}>Most Profitable Pooled Rides</h4>
             <table style={{ marginBottom: '2rem' }}>
-              <thead><tr><th>Pool ID</th><th>Total Revenue ($)</th></tr></thead>
+              <thead><tr><th>Pool ID</th><th>Total Revenue (Rs.)</th></tr></thead>
               <tbody>
-                {profitableRides.map((row, i) => <tr key={i}><td>{row[0]}</td><td>${row[1]}</td></tr>)}
+                {profitableRides.map((row, i) => <tr key={i}><td>{row[0]}</td><td>Rs. {row[1] != null ? Number(row[1]).toFixed(2) : '0.00'}</td></tr>)}
               </tbody>
             </table>
 
@@ -70,7 +70,32 @@ function Reports() {
             <table>
               <thead><tr><th>Pool ID</th><th>Avg Occupancy</th></tr></thead>
               <tbody>
-                {occupancyData.map((row, i) => <tr key={i}><td>{row[0]}</td><td>{row[1]} riders</td></tr>)}
+                {occupancyData.map((row, i) => <tr key={i}><td>{row[0]}</td><td>{row[1] != null ? Number(row[1]).toFixed(1) : '0'} riders</td></tr>)}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="card" style={{ marginTop: '2rem' }}>
+            <h3 style={{ paddingTop: '1rem' }}>My Ride History</h3>
+            <div style={{ display: 'flex', gap: '2rem', justifyContent: 'space-around', padding: '1rem', textAlign: 'center', marginBottom: '1rem' }}>
+              <div><h4>Completed Trips</h4><p style={{ fontSize: '1.8rem', fontWeight: 'bold' }}>{driverCompleted.length}</p></div>
+              <div><h4>Active Trips</h4><p style={{ fontSize: '1.8rem', fontWeight: 'bold' }}>{driverActive.length}</p></div>
+              <div><h4>Total Earnings</h4><p style={{ fontSize: '1.8rem', fontWeight: 'bold' }}>Rs. {driverEarnings.toFixed(2)}</p></div>
+            </div>
+            <table>
+              <thead><tr><th>Pool ID</th><th>Name</th><th>Status</th><th>Total Fare</th><th>Occupancy</th></tr></thead>
+              <tbody>
+                {userTrips.length > 0 ? userTrips.map((ride) => (
+                  <tr key={ride.poolId}>
+                    <td>{ride.poolId}</td>
+                    <td>{ride.poolName}</td>
+                    <td>{ride.tripStatus}</td>
+                    <td>Rs. {ride.totalFare != null ? Number(ride.totalFare).toFixed(2) : '0.00'}</td>
+                    <td>{ride.occupancyCount || 0}</td>
+                  </tr>
+                )) : (
+                  <tr><td colSpan={5} style={{ textAlign: 'center' }}>No driver trips available yet.</td></tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -81,14 +106,14 @@ function Reports() {
         <div className="card" style={{ marginTop: '2rem' }}>
           <h3 style={{ paddingTop: '1rem' }}>System-Wide Global Metrics</h3>
           <div style={{ display: 'flex', gap: '2rem', justifyContent: 'space-around', padding: '1rem', textAlign: 'center', marginBottom: '1rem' }}>
-            <div><h3>Global Total Revenue</h3><p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#28a745' }}>${adminTotalRevenue.toFixed(2)}</p></div>
+            <div><h3>Global Total Revenue</h3><p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#28a745' }}>Rs. {adminTotalRevenue.toFixed(2)}</p></div>
           </div>
           
           <h4 style={{ margin: '0 2rem 1rem' }}>Most Profitable Pooled Rides</h4>
           <table style={{ marginBottom: '2rem' }}>
-            <thead><tr><th>Pool ID</th><th>Total Revenue ($)</th></tr></thead>
+            <thead><tr><th>Pool ID</th><th>Total Revenue (Rs.)</th></tr></thead>
             <tbody>
-              {profitableRides.map((row, i) => <tr key={i}><td>{row[0]}</td><td>${row[1]}</td></tr>)}
+              {profitableRides.map((row, i) => <tr key={i}><td>{row[0]}</td><td>Rs. {row[1] != null ? Number(row[1]).toFixed(2) : '0.00'}</td></tr>)}
             </tbody>
           </table>
 
@@ -96,7 +121,7 @@ function Reports() {
           <table>
             <thead><tr><th>Pool ID</th><th>Avg Occupancy</th></tr></thead>
             <tbody>
-              {occupancyData.map((row, i) => <tr key={i}><td>{row[0]}</td><td>{row[1]} riders</td></tr>)}
+              {occupancyData.map((row, i) => <tr key={i}><td>{row[0]}</td><td>{row[1] != null ? Number(row[1]).toFixed(1) : '0'} riders</td></tr>)}
             </tbody>
           </table>
         </div>

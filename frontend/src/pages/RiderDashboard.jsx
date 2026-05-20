@@ -12,13 +12,18 @@ function RiderDashboard() {
 
   const loadRequests = useCallback(async () => {
     try {
-      const res = await api.get(`/rides/requests/${userId}`);
+      const res = await api.get(`/rides/requests/${userId}?t=${new Date().getTime()}`);
       setRequests(res.data);
     } catch (e) { console.error(e); }
   }, [userId]);
 
-  useEffect(() => { loadRequests(); }, [loadRequests]);
-
+  useEffect(() => { 
+    loadRequests(); 
+    const interval = setInterval(() => {
+      loadRequests();
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [loadRequests]);
 
   const createRequest = async (e) => {
     e.preventDefault();
@@ -54,7 +59,7 @@ function RiderDashboard() {
           <thead><tr><th>Request ID</th><th>Pickup</th><th>Drop</th><th>Distance</th><th>Time</th><th>Fare</th><th>Status</th></tr></thead>
           <tbody>
             {requests.map(r => (
-              <tr key={r.requestId}><td>{r.requestId}</td><td>{r.pickupLocation}</td><td>{r.dropLocation}</td><td>{r.routeDistance} km</td><td>{r.rideTime || 'Anytime'}</td><td>{r.assignedFare != null ? `$${parseFloat(r.assignedFare).toFixed(2)}` : (r.status === 'REQUESTED' ? 'Calculating...' : 'N/A')}</td><td><TripStatus status={r.status} /></td></tr>
+              <tr key={r.requestId}><td>{r.requestId}</td><td>{r.pickupLocation}</td><td>{r.dropLocation}</td><td>{r.routeDistance} km</td><td>{r.rideTime || 'Anytime'}</td><td>{r.assignedFare != null ? `Rs. ${parseFloat(r.assignedFare).toFixed(2)}` : (r.status === 'REQUESTED' ? 'Calculating...' : 'N/A')}</td><td><TripStatus status={r.status} /></td></tr>
             ))}
           </tbody>
         </table>

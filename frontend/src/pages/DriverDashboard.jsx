@@ -17,15 +17,20 @@ function DriverDashboard() {
 
   const loadData = useCallback(async () => {
     try {
-      const poolsRes = await api.get(`/rides/pools/${userId}`);
+      const poolsRes = await api.get(`/rides/pools/${userId}?t=${new Date().getTime()}`);
       setPools(poolsRes.data);
-      const reqRes = await api.get('/rides/requests');
-      setAllRequests(reqRes.data.filter(r => r.status === 'REQUESTED'));
+      const reqRes = await api.get(`/rides/requests?t=${new Date().getTime()}`);
+      setAllRequests(reqRes.data);
     } catch (e) { console.error(e); }
   }, [userId]);
 
-  useEffect(() => { loadData(); }, [loadData]);
-
+  useEffect(() => { 
+    loadData(); 
+    const interval = setInterval(() => {
+      loadData();
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [loadData]);
 
   const createPool = async (e) => {
     e.preventDefault();
@@ -96,7 +101,7 @@ function DriverDashboard() {
           <tbody>
             {pools.map(p => (
               <tr key={p.poolId}>
-                <td>{p.poolId}</td><td>{p.poolName}</td><td>${p.totalFare || 0}</td><td>{p.occupancyCount || 0}</td><td><TripStatus status={p.tripStatus} /></td>
+                <td>{p.poolId}</td><td>{p.poolName}</td><td>Rs. {p.totalFare || 0}</td><td>{p.occupancyCount || 0}</td><td><TripStatus status={p.tripStatus} /></td>
                 <td>
                   {p.tripStatus !== 'COMPLETED' && p.tripStatus !== 'CANCELLED' && (
                     <>

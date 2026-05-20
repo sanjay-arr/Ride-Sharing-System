@@ -27,6 +27,14 @@
 @REM   MVNW_VERBOSE - true: enable verbose log; others: silence the output
 @REM ----------------------------------------------------------------------------
 
+@where powershell >nul 2>&1
+@IF %ERRORLEVEL% NEQ 0 (
+    IF EXIST "%~dp0.mvn\wrapper\maven-wrapper.jar" (
+        java -Dmaven.multiModuleProjectDirectory="%cd%" -cp "%~dp0.mvn\wrapper\maven-wrapper.jar" org.apache.maven.wrapper.MavenWrapperMain %*
+        EXIT /B %ERRORLEVEL%
+    )
+)
+
 @IF "%__MVNW_ARG0_NAME__%"=="" (SET __MVNW_ARG0_NAME__=%~nx0)
 @SET __MVNW_CMD__=
 @SET __MVNW_ERROR__=

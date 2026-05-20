@@ -45,6 +45,7 @@ public class RideService {
         req.setRider(rider);
         req.setRequestTime(LocalDateTime.now());
         req.setStatus("REQUESTED");
+        req.setAssignedFare(req.getRouteDistance() != null ? req.getRouteDistance() * 9.0 : 0.0);
         return rideRequestRepo.save(req);
     }
 
@@ -79,6 +80,8 @@ public class RideService {
         poolRide.setDriver(d);
         poolRide.setCreatedTime(LocalDateTime.now());
         poolRide.setTripStatus("ASSIGNED");
+        poolRide.setTotalFare(0.0);
+        poolRide.setOccupancyCount(0);
         return poolRideRepo.save(poolRide);
     }
 
@@ -97,44 +100,40 @@ public class RideService {
         }
 
         List<PoolMember> existingMembers = poolMemberRepo.findByPoolRidePoolId(poolId);
-
         double newReqDistance = req.getRouteDistance() != null ? req.getRouteDistance() : 0.0;
-        double maxDistance = newReqDistance;
-        double distanceSum = newReqDistance;
-
-        for (PoolMember pm : existingMembers) {
-            double d = pm.getDistanceTravelled() != null ? pm.getDistanceTravelled() : 0.0;
-            if (d > maxDistance)
-                maxDistance = d;
-            distanceSum += d;
-        }
-
-        double poolTotalFare = maxDistance * 15.0;
 
         PoolMember member = new PoolMember();
         member.setPoolRide(pool);
         member.setRideRequest(req);
         member.setJoinedTime(LocalDateTime.now());
         member.setDistanceTravelled(newReqDistance);
-        member.setFareShare(0.0);
+        member.setFareShare(newReqDistance * 9.0);
         member = poolMemberRepo.save(member);
 
         existingMembers.add(member);
 
+        double totalFareSum = 0.0;
+        String requestStatus = pool.getTripStatus();
+        if (requestStatus == null || "ASSIGNED".equalsIgnoreCase(requestStatus) || "MATCHED".equalsIgnoreCase(requestStatus)) {
+            requestStatus = "MATCHED";
+        }
         for (PoolMember pm : existingMembers) {
             double d = pm.getDistanceTravelled() != null ? pm.getDistanceTravelled() : 0.0;
-            double share = distanceSum > 0 ? (d / distanceSum) * poolTotalFare : 0;
-            pm.setFareShare(share);
+            double fare = d * 9.0;
+            pm.setFareShare(fare);
             poolMemberRepo.save(pm);
 
             RideRequest r = pm.getRideRequest();
-            r.setStatus("MATCHED");
-            r.setAssignedFare(share);
+            r.setStatus(requestStatus);
+            r.setAssignedFare(fare);
             rideRequestRepo.save(r);
+
+            totalFareSum += fare;
         }
 
         pool.setOccupancyCount(currentOccupancy + 1);
-        pool.setTotalFare(poolTotalFare);
+        pool.setTotalFare(totalFareSum);
+        pool.setTripStatus("MATCHED");
         poolRideRepo.save(pool);
 
         return member;
@@ -144,6 +143,16 @@ public class RideService {
         PoolRide pool = poolRideRepo.findById(poolId).orElseThrow(() -> new RuntimeException("Pool not found"));
         pool.setTripStatus(status);
         poolRideRepo.save(pool);
+
+        Driver driver = pool.getDriver();
+        if (driver != null) {
+            if ("ONGOING".equalsIgnoreCase(status)) {
+                driver.setAvailabilityStatus("BUSY");
+            } else if ("COMPLETED".equalsIgnoreCase(status) || "CANCELLED".equalsIgnoreCase(status)) {
+                driver.setAvailabilityStatus("AVAILABLE");
+            }
+            driverRepo.save(driver);
+        }
 
         List<PoolMember> members = poolMemberRepo.findByPoolRidePoolId(poolId);
         for (PoolMember member : members) {
@@ -213,37 +222,34 @@ public class RideService {
             }
         }
 
-        double maxDistance = group.stream()
-                .mapToDouble(r -> r.getRouteDistance() != null ? r.getRouteDistance() : 0.0)
-                .max().orElse(0.0);
-        double poolTotalFare = maxDistance * 15.0;
+        double totalFareSum = 0.0;
+        for (RideRequest r : group) {
+            double distance = r.getRouteDistance() != null ? r.getRouteDistance() : 0.0;
+            totalFareSum += distance * 9.0;
+        }
 
         PoolRide pool = new PoolRide();
         pool.setDriver(assignedDriver);
         pool.setCreatedTime(LocalDateTime.now());
-        pool.setTripStatus("ASSIGNED");
+        pool.setTripStatus("MATCHED");
         pool.setOccupancyCount(group.size());
-        pool.setTotalFare(poolTotalFare);
+        pool.setTotalFare(totalFareSum);
         pool = poolRideRepo.save(pool);
-
-        double distanceSum = group.stream()
-                .mapToDouble(r -> r.getRouteDistance() != null ? r.getRouteDistance() : 0.0)
-                .sum();
 
         for (RideRequest r : group) {
             double distance = r.getRouteDistance() != null ? r.getRouteDistance() : 0.0;
-            double share = distanceSum > 0 ? (distance / distanceSum) * poolTotalFare : 0;
+            double fare = distance * 9.0;
 
             PoolMember member = new PoolMember();
             member.setPoolRide(pool);
             member.setRideRequest(r);
             member.setJoinedTime(LocalDateTime.now());
             member.setDistanceTravelled(distance);
-            member.setFareShare(share);
+            member.setFareShare(fare);
             poolMemberRepo.save(member);
 
             r.setStatus("MATCHED");
-            r.setAssignedFare(share);
+            r.setAssignedFare(fare);
             rideRequestRepo.save(r);
         }
 
